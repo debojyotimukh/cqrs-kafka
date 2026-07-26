@@ -1,0 +1,43 @@
+spring:
+  application:
+    name: cqrs-kafka
+
+  # Kafka
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      transaction-id-prefix: cqrs-tx-
+    consumer:
+      group-id: cqrs-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "com.example.cqrs.event"
+
+  # H2 in-memory DB for the read side
+  datasource:
+    url: jdbc:h2:mem:readdb;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  h2:
+    console:
+      enabled: true   # http://localhost:8080/h2-console
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: true
+
+kafka:
+  topics:
+    order-events: order-events
+
+server:
+  port: 8080
+
+logging:
+  level:
+    com.example: DEBUG

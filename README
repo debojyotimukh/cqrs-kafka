@@ -1,0 +1,38 @@
+Architecture
+POST /commands/orders   →  OrderCommandService  →  Kafka (order-events)
+                                                        ↓
+GET  /queries/orders/*  ←  OrderQueryService   ←  OrderEventConsumer
+                                  ↑
+                             H2 Read DB (OrderView)
+Key files
+
+Command side (write only, never reads DB):
+
+OrderCommandController — accepts POST /commands/orders, returns 202 Accepted
+OrderCommandService — validates and publishes OrderEvent to Kafka
+CreateOrderCommand — the DTO with Bean Validation
+
+Event (the contract between sides):
+
+OrderEvent — JSON payload on the order-events Kafka topic
+
+Query side (reads only, never publishes):
+
+OrderEventConsumer — Kafka listener that projects events into OrderView
+OrderView — JPA entity in H2, the denormalized read model
+OrderQueryController — GET /queries/orders/{id}, by customer, by status
+To run
+powershell
+# Make sure Kafka is running, then:
+mvn spring-boot:run
+
+Try it:
+
+powershell
+# Create an order
+curl -X POST http://localhost:8080/commands/orders `
+  -H "Content-Type: application/json" `
+  -d '{"customerId":"cust-1","product":"Laptop","amount":999.99}'
+
+# Query it (use the orderId from above)
+curl http://localhost:8080/queries/orders/{orderId}
